@@ -1,0 +1,142 @@
+﻿{% extends "admin_base.html" %}
+{% set active_admin_page = 'analytics' %}
+{% block title %}Analytics - CIVICFIX AI{% endblock %}
+{% block admin_content %}
+<div class="mb-4">
+  <h2 class="admin-page-title">Analytics</h2>
+  <p class="admin-page-sub">Live charts based on actual complaint and issue data from Supabase PostgreSQL.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="admin-card h-100">
+      <h6 class="fw-bold mb-3" style="color:#0b1f3a;">Complaints by Category</h6>
+      <canvas id="chartCategory" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="admin-card h-100">
+      <h6 class="fw-bold mb-3" style="color:#0b1f3a;">Issue Status (Pending / In Progress / Resolved)</h6>
+      <canvas id="chartStatus" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="admin-card h-100">
+      <h6 class="fw-bold mb-3" style="color:#0b1f3a;">Priority Distribution</h6>
+      <canvas id="chartPriority" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="admin-card h-100">
+      <h6 class="fw-bold mb-3" style="color:#0b1f3a;">Complaints Over Time</h6>
+      <canvas id="chartTimeline" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="admin-card h-100">
+      <h6 class="fw-bold mb-3" style="color:#0b1f3a;">Duplicate Reports (Suggestion Status)</h6>
+      <canvas id="chartDuplicates" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="admin-card h-100">
+      <h6 class="fw-bold mb-3" style="color:#0b1f3a;">Map of Main Issues</h6>
+      <div id="analyticsMap" class="map-box" style="height:300px;"></div>
+      <div class="small text-muted mt-2">Only issues with valid coordinates are mapped. Others are listed by locality in issue/complaint views.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function(){
+  const analytics = {{ analytics|tojson }};
+  const mapIssues = {{ map_issues|tojson }};
+
+  const byCategory = analytics.by_category || [];
+  const byStatus = analytics.by_status || [];
+  const byPriority = analytics.by_priority || [];
+  const byDay = analytics.by_day || [];
+  const dupStats = analytics.duplicate_stats || [];
+
+  function makeChart(id, config) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    new Chart(el, config);
+  }
+
+  makeChart('chartCategory', {
+    type: 'bar',
+    data: {
+      labels: byCategory.map(x => x.category),
+      datasets: [{ label: 'Complaints', data: byCategory.map(x => x.count), backgroundColor: '#2bb3ff', borderRadius: 6 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  const statusOrder = ['Pending','In Progress','Resolved'];
+  const statusMap = Object.fromEntries(byStatus.map(x => [x.status, x.count]));
+  makeChart('chartStatus', {
+    type: 'doughnut',
+    data: {
+      labels: statusOrder,
+      datasets: [{ data: statusOrder.map(s => statusMap[s] || 0), backgroundColor: ['#f4c542','#2bb3ff','#22a06a'] }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+
+  const pOrder = ['Critical','High','Medium','Low'];
+  const pMap = Object.fromEntries(byPriority.map(x => [x.priority_label, x.count]));
+  makeChart('chartPriority', {
+    type: 'bar',
+    data: {
+      labels: pOrder,
+      datasets: [{ label: 'Issues', data: pOrder.map(p => pMap[p] || 0), backgroundColor: ['#dc3545','#fd7e14','#f4c542','#22a06a'], borderRadius: 6 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  makeChart('chartTimeline', {
+    type: 'line',
+    data: {
+      labels: byDay.map(x => x.day),
+      datasets: [{ label: 'Complaints', data: byDay.map(x => x.count), borderColor: '#1596dc', backgroundColor: 'rgba(43,179,255,0.15)', fill: true, tension: 0.3 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  makeChart('chartDuplicates', {
+    type: 'pie',
+    data: {
+      labels: dupStats.length ? dupStats.map(x => x.status) : ['No data'],
+      datasets: [{ data: dupStats.length ? dupStats.map(x => x.count) : [1], backgroundColor: ['#f4c542','#22a06a','#9aa9ba','#2bb3ff'] }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+
+  // Map
+  const mapEl = document.getElementById('analyticsMap');
+  if (mapEl && typeof L !== 'undefined') {
+    const mappable = (mapIssues || []).filter(i => i.latitude !== null && i.longitude !== null && !isNaN(Number(i.latitude)) && !isNaN(Number(i.longitude)));
+    const map = L.map('analyticsMap').setView([20.5937, 78.9629], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    function colorFor(issue) {
+      if (issue.status === 'Resolved') return '#6c757d';
+      const p = (issue.priority_label || '').toLowerCase();
+      if (p === 'critical') return '#dc3545';
+      if (p === 'high') return '#fd7e14';
+      if (p === 'medium') return '#f4c542';
+      return '#28a745';
+    }
+    const markers = [];
+    mappable.forEach(issue => {
+      const marker = L.circleMarker([Number(issue.latitude), Number(issue.longitude)], { radius: 8, color:'#fff', weight:2, fillColor: colorFor(issue), fillOpacity:0.9 }).addTo(map);
+      marker.bindPopup(`<strong>${issue.issue_id}</strong><br>${issue.category}<br>${issue.location_name}<br>${issue.priority_label} (${issue.priority_score})<br>${issue.status}`);
+      markers.push(marker);
+    });
+    if (markers.length) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.3));
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,125 @@
+﻿{% extends "base.html" %}
+{% block title %}Complaint Submitted - CIVICFIX AI{% endblock %}
+
+{% block content %}
+<section class="section success-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="success-card">
+                    <div class="success-icon-wrap">
+                        <div class="success-icon">
+                            <i class="fa-solid fa-check"></i>
+                        </div>
+                    </div>
+                    <p class="success-eyebrow">Submission Successful</p>
+                    <h1 class="success-title">Your civic complaint has been successfully submitted!</h1>
+                    <p class="success-message">
+                        Thank you for helping make your city better. Your report has been recorded and assigned a unique complaint ID. 
+                        Save this ID to track the status of your complaint.
+                    </p>
+
+                    <div class="complaint-id-box">
+                        <span class="complaint-id-label">Your Complaint ID</span>
+                        <div class="complaint-id-value" id="complaintIdValue">{{ complaint.complaint_id }}</div>
+                        <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="copyIdBtn" data-id="{{ complaint.complaint_id }}">
+                            <i class="fa-regular fa-copy me-1"></i> Copy ID
+                        </button>
+                        <div id="copyFeedback" class="copy-feedback" aria-live="polite"></div>
+                    </div>
+
+                    <div class="success-details">
+                        <div class="detail-row">
+                            <span class="detail-label"><i class="fa-solid fa-tag me-2"></i>Issue Category</span>
+                            <span class="detail-value">{{ complaint.category }}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label"><i class="fa-solid fa-location-dot me-2"></i>Location</span>
+                            <span class="detail-value">{{ complaint.location_name }}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label"><i class="fa-solid fa-calendar-days me-2"></i>Submitted On</span>
+                            <span class="detail-value">{{ complaint.created_at }}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label"><i class="fa-solid fa-circle-info me-2"></i>Status</span>
+                            <span class="detail-value"><span class="status-badge status-pending">{{ complaint.status }}</span></span>
+                        </div>
+                        {% if issue %}
+                        <div class="detail-row">
+                            <span class="detail-label"><i class="fa-solid fa-layer-group me-2"></i>Main Issue ID</span>
+                            <span class="detail-value">{{ issue.issue_id }}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label"><i class="fa-solid fa-users me-2"></i>Reports Linked</span>
+                            <span class="detail-value">{{ issue.report_count }} report(s)</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label"><i class="fa-solid fa-chart-line me-2"></i>Priority</span>
+                            <span class="detail-value">
+                                <span class="priority-pill {% if issue.priority_label == 'Critical' %}priority-critical{% elif issue.priority_label == 'High' %}priority-high{% elif issue.priority_label == 'Medium' %}priority-medium{% else %}priority-normal{% endif %}">
+                                    {{ issue.priority_label }} ({{ issue.priority_score }})
+                                </span>
+                            </span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if issue %}
+                    <div class="mb-4 text-start" style="max-width:560px;margin-left:auto;margin-right:auto;">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small fw-semibold text-muted">Smart Priority Score</span>
+                            <span class="small fw-bold">{{ issue.priority_score }}/100</span>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar {% if issue.priority_label == 'Critical' %}bg-danger{% elif issue.priority_label == 'High' %}bg-warning{% elif issue.priority_label == 'Medium' %}bg-info{% else %}bg-success{% endif %}" role="progressbar" style="width: {{ issue.priority_score }}%;" aria-valuenow="{{ issue.priority_score }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <p class="small text-muted mt-2 mb-0"><i class="fa-solid fa-robot me-1"></i>Priority is calculated using severity, report count, unresolved duration, and safety impact.</p>
+                    </div>
+                    {% endif %}
+
+                    {% if suggestions and suggestions|length > 0 %}
+                    <div class="alert alert-warning text-start" style="max-width:700px;margin:0 auto 1.5rem;">
+                        <h6 class="mb-2"><i class="fa-solid fa-clone me-2"></i>Potential Duplicate Detected (Admin Review Needed)</h6>
+                        <p class="small mb-2">This complaint looks similar to an existing issue. It has <strong>not</strong> been auto-merged. An admin can confirm or reject the suggestion.</p>
+                        <ul class="mb-0 small">
+                            {% for s in suggestions %}
+                            <li>
+                                {{ s.classification }}: matches <strong>{{ s.target_issue_id }}</strong> (combined score {{ s.combined_score }}%, distance {% if s.distance_meters is not none %}{{ s.distance_meters }} m{% else %}N/A{% endif %}, description {{ s.description_score }}%)
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    {% if images and images|length > 0 %}
+                    <div class="success-photos">
+                        <h5><i class="fa-solid fa-images me-2 text-sky"></i>Uploaded Photos ({{ images|length }})</h5>
+                        <div class="success-photo-grid">
+                            {% for img in images %}
+                            <a href="{{ img.url or url_for('uploaded_file', filename=img.path) }}" target="_blank" class="success-photo-item">
+                                <img src="{{ img.url or url_for('uploaded_file', filename=img.path) }}" alt="Complaint photo {{ loop.index }}">
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="success-photos-empty">
+                        <i class="fa-regular fa-image me-2"></i>No photos were uploaded with this complaint.
+                    </div>
+                    {% endif %}
+
+                    <div class="success-actions">
+                        <a href="{{ url_for('track') }}?id={{ complaint.complaint_id }}" class="btn btn-primary-civic btn-lg">
+                            <i class="fa-solid fa-magnifying-glass-location me-2"></i>Track Complaint
+                        </a>
+                        <a href="{{ url_for('report') }}" class="btn btn-outline-secondary btn-lg">
+                            <i class="fa-solid fa-plus me-2"></i>Report Another Issue
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

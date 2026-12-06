@@ -1,0 +1,199 @@
+﻿{% extends "admin_base.html" %}
+{% set active_admin_page = 'dashboard' %}
+{% block title %}Admin Dashboard - CIVICFIX AI{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
+    <div>
+        <h2 class="admin-page-title">Dashboard</h2>
+        <p class="admin-page-sub">Overview of complaints, main issues, duplicates, and priority status.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <form action="{{ url_for('admin_recalculate_all') }}" method="POST">
+            <button class="btn btn-primary-civic"><i class="fa-solid fa-rotate me-2"></i>Recalculate Priorities</button>
+        </form>
+        <form action="{{ url_for('admin_load_demo_data') }}" method="POST" onsubmit="return confirmDemoLoad({{ 'true' if demo_loaded else 'false' }});">
+            <button class="btn btn-outline-primary" type="submit" {% if demo_loaded %}disabled{% endif %}>
+                <i class="fa-solid fa-database me-2"></i>{% if demo_loaded %}Demo Data Loaded{% else %}Load Hackathon Demo Data{% endif %}
+            </button>
+        </form>
+    </div>
+</div>
+
+{% if not demo_loaded %}
+<div class="alert alert-info d-flex align-items-start gap-2 mb-4">
+    <i class="fa-solid fa-circle-info mt-1"></i>
+    <div>
+        <strong>Hackathon demo tip:</strong> Click <strong>Load Hackathon Demo Data</strong> to insert labelled sample complaints/issues (pothole, garbage, streetlight) for presentation. This will <strong>not</strong> delete or overwrite existing data and can only be inserted once.
+    </div>
+</div>
+{% else %}
+<div class="alert alert-success d-flex align-items-start gap-2 mb-4">
+    <i class="fa-solid fa-check-circle mt-1"></i>
+    <div>
+        <strong>Demo dataset loaded.</strong> Sample records are clearly labelled with <code>DEMO-</code> IDs and use a placeholder image marked ?not real civic evidence?. Existing real/test complaints were not changed.
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="admin-stat-card"><div class="d-flex justify-content-between align-items-start"><div><div class="label">Total Complaints</div><div class="value">{{ stats.total_complaints }}</div></div><div class="icon"><i class="fa-solid fa-file-circle-check"></i></div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="admin-stat-card"><div class="d-flex justify-content-between align-items-start"><div><div class="label">Total Main Issues</div><div class="value">{{ stats.total_issues }}</div></div><div class="icon"><i class="fa-solid fa-layer-group"></i></div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="admin-stat-card"><div class="d-flex justify-content-between align-items-start"><div><div class="label">Pending Complaints</div><div class="value">{{ stats.pending_complaints }}</div></div><div class="icon"><i class="fa-solid fa-clock"></i></div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="admin-stat-card"><div class="d-flex justify-content-between align-items-start"><div><div class="label">In Progress</div><div class="value">{{ stats.in_progress }}</div></div><div class="icon"><i class="fa-solid fa-spinner"></i></div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="admin-stat-card"><div class="d-flex justify-content-between align-items-start"><div><div class="label">Resolved Issues</div><div class="value">{{ stats.resolved_issues }}</div></div><div class="icon" style="background:#e7f7ef;color:#1d9b67;"><i class="fa-solid fa-circle-check"></i></div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="admin-stat-card"><div class="d-flex justify-content-between align-items-start"><div><div class="label">Critical Issues</div><div class="value">{{ stats.critical_issues }}</div></div><div class="icon" style="background:#fdebec;color:#dc3545;"><i class="fa-solid fa-triangle-exclamation"></i></div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="admin-stat-card"><div class="d-flex justify-content-between align-items-start"><div><div class="label">Potential Duplicate Reports</div><div class="value">{{ stats.duplicate_reports }}</div></div><div class="icon" style="background:#fff6dd;color:#d99000;"><i class="fa-solid fa-clone"></i></div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="admin-stat-card"><div class="d-flex justify-content-between align-items-start"><div><div class="label">Live Tracking</div><div class="value" style="font-size:1.1rem; line-height:1.4;">DB Connected</div></div><div class="icon"><i class="fa-solid fa-database"></i></div></div></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="admin-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0 fw-bold" style="color:#0b1f3a;">Recent Main Issues</h5>
+                <a href="{{ url_for('admin_issues') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            {% if recent_issues %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Issue ID</th><th>Category</th><th>Location</th><th>Reports</th><th>Priority</th><th>Status</th></tr></thead>
+                    <tbody>
+                    {% for issue in recent_issues %}
+                        <tr>
+                            <td><a href="{{ url_for('admin_issue_detail', issue_id=issue.issue_id) }}" class="fw-semibold">{{ issue.issue_id }}</a></td>
+                            <td>{{ issue.category }}</td>
+                            <td class="small text-muted">{{ issue.location_name }}</td>
+                            <td>{{ issue.linked_reports }}</td>
+                            <td>
+                                <span class="priority-pill {% if issue.priority_label == 'Critical' %}priority-critical{% elif issue.priority_label == 'High' %}priority-high{% elif issue.priority_label == 'Medium' %}priority-medium{% else %}priority-normal{% endif %}">{{ issue.priority_label }}</span>
+                            </td>
+                            <td><span class="small fw-semibold">{{ issue.status }}</span></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0">No issues yet. Submitted complaints will create main issues automatically.</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="admin-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0 fw-bold" style="color:#0b1f3a;">Pending Duplicate Reviews</h5>
+                <a href="{{ url_for('admin_duplicates') }}" class="btn btn-sm btn-outline-primary">Review</a>
+            </div>
+            {% if pending_suggestions %}
+                <div class="d-flex flex-column gap-3">
+                {% for s in pending_suggestions %}
+                    <div class="border rounded p-3 bg-light">
+                        <div class="d-flex justify-content-between gap-2">
+                            <div class="fw-semibold">{{ s.source_complaint_id }} → {{ s.target_issue_id }}</div>
+                            <span class="badge {% if s.classification == 'Strong Potential Duplicate' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ s.combined_score }}%</span>
+                        </div>
+                        <div class="small text-muted">{{ s.source_category }} • {{ s.source_location }}</div>
+                        <div class="small text-muted">{{ s.classification }}</div>
+                    </div>
+                {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted mb-0">No pending duplicate suggestions.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="admin-card mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <h5 class="mb-1 fw-bold" style="color:#0b1f3a;">Issue Locations Map</h5>
+            <p class="text-muted small mb-0">Main issues with valid coordinates are shown. Marker colors indicate priority/status.</p>
+        </div>
+        <div class="small text-muted"><span class="me-2">🔴 Critical</span><span class="me-2">🟠 High</span><span class="me-2">🟡 Medium</span><span class="me-2">🟢 Low</span><span>⚪ Resolved</span></div>
+    </div>
+    <div id="adminMap" class="map-box"></div>
+    <div id="mapNoData" class="small text-muted mt-2" style="display:none;">No issues with valid coordinates yet. Complaints with GPS location will appear here.</div>
+</div>
+
+<div class="admin-card mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="mb-0 fw-bold" style="color:#0b1f3a;">Recent Issue Photographs</h5>
+            <p class="text-muted small mb-0">Uploaded photos for recent main issues (served via Supabase Storage signed URLs).</p>
+        </div>
+    </div>
+    {% if recent_issue_photos %}
+    <div class="row g-3">
+        {% for group in recent_issue_photos %}
+        <div class="col-12">
+            <div class="small fw-semibold mb-2">{{ group.issue_id }}</div>
+            <div class="photo-preview-grid">
+                {% for p in group.photos %}
+                <a href="{{ p.url or url_for('uploaded_file', filename=p.path or p.filename) }}" target="_blank" title="Open full image ({{ p.complaint_id }})">
+                    <img src="{{ p.url or url_for('uploaded_file', filename=p.path or p.filename) }}" alt="Complaint photo {{ p.complaint_id }}">
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">No photographs uploaded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function confirmDemoLoad(alreadyLoaded) {
+    if (alreadyLoaded) return false;
+    return confirm('Load the hackathon demo dataset? This will INSERT labelled sample records only. It will NOT delete or overwrite existing complaints, and it can only be inserted once.');
+}
+(function(){
+    const issues = {{ map_issues|tojson }};
+    const mappable = issues.filter(i => i.latitude !== null && i.longitude !== null && !isNaN(Number(i.latitude)) && !isNaN(Number(i.longitude)));
+    const mapEl = document.getElementById('adminMap');
+    const noData = document.getElementById('mapNoData');
+    if (!mapEl) return;
+    if (mappable.length === 0) { noData.style.display = 'block'; }
+
+    const map = L.map('adminMap').setView([20.5937, 78.9629], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    function colorFor(issue) {
+        if (issue.status === 'Resolved') return '#6c757d';
+        const p = (issue.priority_label || '').toLowerCase();
+        if (p === 'critical') return '#dc3545';
+        if (p === 'high') return '#fd7e14';
+        if (p === 'medium') return '#f4c542';
+        return '#28a745';
+    }
+
+    const markers = [];
+    mappable.forEach(issue => {
+        const color = colorFor(issue);
+        const marker = L.circleMarker([Number(issue.latitude), Number(issue.longitude)], {
+            radius: 9, color: '#ffffff', weight: 2, fillColor: color, fillOpacity: 0.9
+        }).addTo(map);
+        marker.bindPopup(`
+            <strong>${issue.issue_id}</strong><br>
+            Category: ${issue.category}<br>
+            Location: ${issue.location_name}<br>
+            Priority: ${issue.priority_label} (${issue.priority_score})<br>
+            Status: ${issue.status}
+        `);
+        markers.push(marker);
+    });
+
+    if (markers.length > 0) {
+        const group = L.featureGroup(markers);
+        map.fitBounds(group.getBounds().pad(0.3));
+    }
+})();
+</script>
+{% endblock %}

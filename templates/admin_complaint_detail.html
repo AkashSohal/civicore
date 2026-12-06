@@ -1,0 +1,91 @@
+﻿{% extends "admin_base.html" %}
+{% set active_admin_page = 'complaints' %}
+{% block title %}{{ complaint.complaint_id }} - Complaint Details - CIVICFIX AI{% endblock %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
+  <div>
+    <p class="mb-1"><a href="{{ url_for('admin_complaints') }}" class="text-decoration-none"><i class="fa-solid fa-arrow-left me-1"></i>Back to All Complaints</a></p>
+    <h2 class="admin-page-title">{{ complaint.complaint_id }}</h2>
+    <p class="admin-page-sub">Citizen complaint details, photos, and linked issue status.</p>
+  </div>
+  <div>
+    {% if complaint.status == 'Resolved' %}<span class="status-badge status-resolved">Resolved</span>
+    {% elif complaint.status == 'In Progress' %}<span class="status-badge status-progress">In Progress</span>
+    {% else %}<span class="status-badge status-pending">Pending</span>{% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="admin-card mb-4">
+      <h5 class="fw-bold mb-3" style="color:#0b1f3a;">Complaint Information</h5>
+      <div class="result-grid">
+        <div class="result-item"><span class="result-item-label">Complaint ID</span><span class="result-item-value">{{ complaint.complaint_id }}</span></div>
+        <div class="result-item"><span class="result-item-label">Citizen Name</span><span class="result-item-value">{{ complaint.citizen_name }}</span></div>
+        <div class="result-item"><span class="result-item-label">Mobile</span><span class="result-item-value">{{ complaint.mobile_number or 'N/A' }}</span></div>
+        <div class="result-item"><span class="result-item-label">Category</span><span class="result-item-value">{{ complaint.category }}</span></div>
+        <div class="result-item"><span class="result-item-label">Location</span><span class="result-item-value">{{ complaint.location_name }}</span></div>
+        <div class="result-item"><span class="result-item-label">Coordinates</span><span class="result-item-value">{% if complaint.latitude and complaint.longitude %}{{ complaint.latitude }}, {{ complaint.longitude }}{% else %}<span class="text-muted">Not provided</span>{% endif %}</span></div>
+        <div class="result-item"><span class="result-item-label">Submitted</span><span class="result-item-value">{{ complaint.created_at }}</span></div>
+        <div class="result-item"><span class="result-item-label">Latest Update</span><span class="result-item-value">{{ complaint.status_updated_at or complaint.created_at }}</span></div>
+      </div>
+      <div class="result-description mt-3">
+        <span class="result-item-label">Description</span>
+        <p class="result-description-text">{{ complaint.description }}</p>
+      </div>
+      {% if complaint.latest_update_note %}
+      <div class="status-note mt-3">
+        <div class="small fw-semibold mb-1">Latest Admin Update</div>
+        <div class="small">{{ complaint.latest_update_note }}</div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if issue %}
+    <div class="admin-card">
+      <h5 class="fw-bold mb-3" style="color:#0b1f3a;">Linked Main Issue</h5>
+      <p class="mb-2"><strong>Issue ID:</strong> <a href="{{ url_for('admin_issue_detail', issue_id=issue.issue_id) }}">{{ issue.issue_id }}</a></p>
+      <p class="mb-2"><strong>Priority:</strong> <span class="priority-pill {% if issue.priority_label == 'Critical' %}priority-critical{% elif issue.priority_label == 'High' %}priority-high{% elif issue.priority_label == 'Medium' %}priority-medium{% else %}priority-normal{% endif %}">{{ issue.priority_label }} ({{ issue.priority_score }})</span></p>
+      <p class="mb-2"><strong>Status:</strong> {{ issue.status }}</p>
+      <p class="mb-0"><strong>Reports in issue:</strong> {{ issue.report_count_actual }}</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-6">
+    <div class="admin-card mb-4">
+      <h5 class="fw-bold mb-3" style="color:#0b1f3a;">Uploaded Photographs</h5>
+      {% if images %}
+      <div class="photo-preview-grid">
+        {% for img in images %}
+        <a href="{{ img.url or url_for('uploaded_file', filename=img.path) }}" target="_blank"><img src="{{ img.url or url_for('uploaded_file', filename=img.path) }}" alt="Complaint photo"></a>
+        {% endfor %}
+      </div>
+      <p class="small text-muted mt-2 mb-0">Click an image to open larger preview.</p>
+      {% else %}
+      <p class="text-muted mb-0">No photos uploaded for this complaint.</p>
+      {% endif %}
+    </div>
+
+    <div class="admin-card">
+      <h5 class="fw-bold mb-3" style="color:#0b1f3a;">Duplicate Suggestions for this Complaint</h5>
+      {% if suggestions %}
+        <div class="d-flex flex-column gap-3">
+          {% for s in suggestions %}
+          <div class="border rounded p-3 bg-light">
+            <div class="d-flex justify-content-between gap-2">
+              <div class="fw-semibold">Matches {{ s.target_issue_id }}</div>
+              <span class="badge {% if s.classification == 'Strong Potential Duplicate' %}bg-danger{% elif s.classification == 'Possible Duplicate' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ s.combined_score }}%</span>
+            </div>
+            <div class="small text-muted">{{ s.classification }} • {{ s.status }}</div>
+            <div class="small text-muted">Target: {{ s.target_location }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">No duplicate suggestions for this complaint.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

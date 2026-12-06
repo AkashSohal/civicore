@@ -1,0 +1,134 @@
+﻿{% extends "admin_base.html" %}
+{% set active_admin_page = 'complaints' %}
+{% block title %}All Complaints - CIVICFIX AI{% endblock %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
+  <div>
+    <h2 class="admin-page-title">All Complaints</h2>
+    <p class="admin-page-sub">Search, filter, and manage citizen complaints.</p>
+  </div>
+</div>
+
+<div class="filter-card">
+  <form method="GET" class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Search</label>
+      <input type="text" name="q" class="form-control" placeholder="Complaint ID, name, category, location..." value="{{ filters.q }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category" class="form-select">
+        <option value="">All</option>
+        {% for c in options.categories %}
+        <option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Priority</label>
+      <select name="priority" class="form-select">
+        <option value="">All</option>
+        {% for p in ['Critical','High','Medium','Low','Normal'] %}
+        <option value="{{ p }}" {% if filters.priority == p %}selected{% endif %}>{{ p }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select">
+        <option value="">All</option>
+        {% for s in ['Pending','In Progress','Resolved'] %}
+        <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Location</label>
+      <input type="text" name="location" class="form-control" placeholder="Area/locality" value="{{ filters.location }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Sort by</label>
+      <select name="sort_by" class="form-select">
+        <option value="created_at" {% if sort_by=='created_at' %}selected{% endif %}>Submission Date</option>
+        <option value="complaint_id" {% if sort_by=='complaint_id' %}selected{% endif %}>Complaint ID</option>
+        <option value="citizen_name" {% if sort_by=='citizen_name' %}selected{% endif %}>Citizen Name</option>
+        <option value="category" {% if sort_by=='category' %}selected{% endif %}>Category</option>
+        <option value="location_name" {% if sort_by=='location_name' %}selected{% endif %}>Location</option>
+        <option value="priority" {% if sort_by=='priority' %}selected{% endif %}>Priority</option>
+        <option value="status" {% if sort_by=='status' %}selected{% endif %}>Status</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Order</label>
+      <select name="sort_dir" class="form-select">
+        <option value="desc" {% if sort_dir=='desc' %}selected{% endif %}>Descending</option>
+        <option value="asc" {% if sort_dir=='asc' %}selected{% endif %}>Ascending</option>
+      </select>
+    </div>
+    <div class="col-md-8 d-flex align-items-end gap-2">
+      <button type="submit" class="btn btn-primary-civic"><i class="fa-solid fa-filter me-2"></i>Apply Filters</button>
+      <a href="{{ url_for('admin_complaints') }}" class="btn btn-outline-secondary">Reset</a>
+      <span class="small text-muted ms-auto">{{ complaints|length }} complaint(s) found</span>
+    </div>
+  </form>
+</div>
+
+<div class="admin-card">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Complaint ID</th>
+          <th>Citizen Name</th>
+          <th>Category</th>
+          <th>Location</th>
+          <th>Submission Date</th>
+          <th>Photo</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in complaints %}
+        <tr>
+          <td class="fw-semibold">{{ c.complaint_id }}</td>
+          <td>{{ c.citizen_name }}</td>
+          <td>{{ c.category }}</td>
+          <td class="small text-muted">{{ c.location_name }}</td>
+          <td class="small">{{ c.created_at }}</td>
+          <td>
+            {% if c.first_image_url or c.first_image %}
+              <img src="{{ c.first_image_url or url_for('uploaded_file', filename=c.first_image) }}" alt="Photo" class="table-thumb">
+            {% else %}
+              <span class="small text-muted">No photo</span>
+            {% endif %}
+          </td>
+          <td>
+            {% set p = c.issue_priority_label or c.priority %}
+            <span class="priority-pill {% if p == 'Critical' %}priority-critical{% elif p == 'High' %}priority-high{% elif p == 'Medium' %}priority-medium{% elif p == 'Low' %}priority-low{% else %}priority-normal{% endif %}">{{ p }}</span>
+          </td>
+          <td>
+            {% if c.status == 'Resolved' %}
+              <span class="status-badge status-resolved">Resolved</span>
+            {% elif c.status == 'In Progress' %}
+              <span class="status-badge status-progress">In Progress</span>
+            {% else %}
+              <span class="status-badge status-pending">Pending</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('admin_complaint_detail', complaint_id=c.complaint_id) }}" class="btn btn-sm btn-outline-primary">View</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="text-center py-5">
+          <div class="fw-semibold mb-1">No complaints found</div>
+          <div class="text-muted small">Try clearing filters, or submit a new complaint from the public Report page.</div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

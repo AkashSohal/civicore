@@ -1,0 +1,31 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.eggs/
+.venv/
+venv/
+ENV/
+
+# Flask / local runtime
+instance/
+*.log
+
+# Local DB/uploads (legacy local mode artifacts)
+database/*.db
+uploads/*
+!uploads/.gitkeep
+!uploads/DEMO_PLACEHOLDER_SAMPLE_NOT_REAL_EVIDENCE.png
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
