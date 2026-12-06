@@ -50,20 +50,6 @@ create index if not exists idx_main_issues_status on public.main_issues(status);
 create index if not exists idx_main_issues_priority on public.main_issues(priority_score desc);
 create index if not exists idx_main_issues_category on public.main_issues(category);
 
--- Add FK from main_issues.representative_complaint_id after complaints exists
-do $$
-begin
-    if not exists (
-        select 1 from pg_constraint where conname = 'fk_main_issues_representative_complaint'
-    ) then
-        alter table public.main_issues
-            add constraint fk_main_issues_representative_complaint
-            foreign key (representative_complaint_id)
-            references public.complaints(complaint_id)
-            on delete set null;
-    end if;
-end $$;
-
 -- =========================
 -- COMPLAINTS
 -- =========================
@@ -103,6 +89,20 @@ create index if not exists idx_complaints_main_issue_id on public.complaints(mai
 create index if not exists idx_complaints_created_at on public.complaints(created_at desc);
 create index if not exists idx_complaints_category on public.complaints(category);
 create index if not exists idx_complaints_status on public.complaints(status);
+
+-- Add FK from main_issues.representative_complaint_id (complaints now exists)
+do $$
+begin
+    if not exists (
+        select 1 from pg_constraint where conname = 'fk_main_issues_representative_complaint'
+    ) then
+        alter table public.main_issues
+            add constraint fk_main_issues_representative_complaint
+            foreign key (representative_complaint_id)
+            references public.complaints(complaint_id)
+            on delete set null;
+    end if;
+end $$;
 
 -- =========================
 -- ISSUE-COMPLAINT LINK TABLE
