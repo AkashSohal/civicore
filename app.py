@@ -95,7 +95,7 @@ def admin_required(view_func):
     def wrapped(*args, **kwargs):
         if not session.get("admin_logged_in"):
             flash("Please log in as admin to access this page.", "warning")
-            return redirect(url_for("admin_login", next=request.path))
+            return redirect(url_for("admin_dashboard", next=request.path))
         return view_func(*args, **kwargs)
     return wrapped
 
@@ -453,14 +453,17 @@ def admin_logout():
     session.pop("admin_username", None)
     session.pop("admin_role", None)
     flash("You have been logged out.", "info")
-    return redirect(url_for("admin_login"))
+    return redirect(url_for("admin_dashboard"))
 
 
 # -------------------- ADMIN PAGES --------------------
 
-@app.route("/admin")
-@admin_required
+@app.route("/admin", methods=["GET", "POST"])
 def admin_dashboard():
+    # /admin doubles as the hidden admin login page: not signed in -> show login form.
+    if not session.get("admin_logged_in"):
+        return admin_login()
+
     recalculate_all_open_issue_priorities()
     stats = get_dashboard_stats()
     recent_issues = get_all_issues_with_counts()[:6]
