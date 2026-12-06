@@ -50,7 +50,7 @@
       {% if issue.latest_update %}
       <div class="status-note mt-3">
         <div class="small fw-semibold mb-1"><i class="fa-solid fa-clock-rotate-left me-1 text-sky"></i>Latest Admin Update</div>
-        <div class="small text-muted">{{ issue.latest_update.new_status }}{% if issue.latest_update.old_status %} (from {{ issue.latest_update.old_status }}){% endif %} • {{ issue.latest_update.updated_at }} • {{ issue.latest_update.updated_by }}</div>
+        <div class="small text-muted">{{ issue.latest_update.new_status }}{% if issue.latest_update.old_status %} (from {{ issue.latest_update.old_status }}){% endif %} • {{ issue.latest_update.updated_at|dt }} • {{ issue.latest_update.updated_by }}</div>
         {% if issue.latest_update.note %}<div class="small mt-1">{{ issue.latest_update.note }}</div>{% endif %}
       </div>
       {% endif %}
@@ -103,7 +103,7 @@
             {% for c in issue.complaints %}
             <tr>
               <td class="fw-semibold"><a href="{{ url_for('admin_complaint_detail', complaint_id=c.complaint_id) }}">{{ c.complaint_id }}</a></td>
-              <td><div>{{ c.citizen_name }}</div><div class="small text-muted">{{ c.created_at }}</div></td>
+              <td><div>{{ c.citizen_name }}</div><div class="small text-muted">{{ c.created_at|dt }}</div></td>
               <td class="small">{{ c.description }}</td>
               <td><span class="badge bg-light text-dark border">{{ c.relation_type }}</span></td>
             </tr>

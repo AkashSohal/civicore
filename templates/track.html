@@ -93,7 +93,7 @@
                                 </div>
                                 <div class="result-item">
                                     <span class="result-item-label">Submitted On</span>
-                                    <span class="result-item-value">{{ complaint.created_at }}</span>
+                                    <span class="result-item-value">{{ complaint.created_at|dt }}</span>
                                 </div>
                                 <div class="result-item">
                                     <span class="result-item-label">Priority</span>
@@ -189,7 +189,7 @@
                                     <div class="small fw-semibold mb-1"><i class="fa-solid fa-clock-rotate-left me-1 text-sky"></i>Latest Administrative Update</div>
                                     <div class="small text-muted mb-1">
                                         Status: <strong>{{ complaint.status }}</strong>
-                                        {% if complaint.status_updated_at %} • Updated on {{ complaint.status_updated_at }}{% endif %}
+                                        {% if complaint.status_updated_at %} • Updated on {{ complaint.status_updated_at|dt }}{% endif %}
                                     </div>
                                     <div class="small mb-0">{{ complaint.latest_update_note or 'Your complaint has been received and is awaiting review.' }}</div>
                                 </div>
@@ -206,7 +206,7 @@
                                             <tr {% if c.complaint_id == complaint.complaint_id %}class="table-primary"{% endif %}>
                                                 <td class="fw-semibold">{{ c.complaint_id }}{% if c.complaint_id == complaint.complaint_id %} <span class="small text-muted">(this report)</span>{% endif %}</td>
                                                 <td><span class="badge bg-light text-dark border">{{ c.relation_type }}</span></td>
-                                                <td class="small text-muted">{{ c.created_at }}</td>
+                                                <td class="small text-muted">{{ c.created_at|dt }}</td>
                                             </tr>
                                             {% endfor %}
                                         </tbody>

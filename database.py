@@ -7,9 +7,11 @@ from dotenv import load_dotenv
 from werkzeug.security import check_password_hash, generate_password_hash
 
 try:
-    from supabase import create_client
+    import httpx
+    from supabase import ClientOptions, create_client
 except Exception:  # pragma: no cover
     create_client = None
+    ClientOptions = None
 
 load_dotenv()
 
@@ -51,7 +53,19 @@ def get_supabase():
         raise RuntimeError("Supabase is not configured. Set SUPABASE_URL and SUPABASE_KEY in your .env file.")
     if create_client is None:
         raise RuntimeError("supabase package is not installed. Run: pip install -r requirements.txt")
-    _sb = create_client(SUPABASE_URL, SUPABASE_KEY)
+    # Flask's dev server handles requests in multiple threads. A shared HTTP/2
+    # connection is not thread-safe (hpack state races), so force HTTP/1.1 for
+    # the shared client used by all request threads.
+    options = None
+    if ClientOptions is not None:
+        options = ClientOptions(
+            httpx_client=httpx.Client(
+                http2=False,
+                timeout=httpx.Timeout(60.0, connect=15.0),
+                limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+            )
+        )
+    _sb = create_client(SUPABASE_URL, SUPABASE_KEY, options) if options else create_client(SUPABASE_URL, SUPABASE_KEY)
     return _sb
 
 

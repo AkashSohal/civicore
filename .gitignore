@@ -24,6 +24,9 @@ uploads/*
 !uploads/.gitkeep
 !uploads/DEMO_PLACEHOLDER_SAMPLE_NOT_REAL_EVIDENCE.png
 
+# Backups
+*.bak
+
 # OS/editor
 .DS_Store
 Thumbs.db

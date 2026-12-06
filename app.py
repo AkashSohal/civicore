@@ -82,6 +82,21 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.secret_key = os.environ.get("SECRET_KEY") or os.environ.get("CIVICFIX_SECRET_KEY", "civicfix-dev-secret-key")
 
+
+@app.template_filter("dt")
+def format_datetime(value):
+    """Render ISO timestamps as a readable local date/time."""
+    if not value:
+        return "—"
+    try:
+        text = str(value).strip().replace("Z", "+00:00")
+        parsed = datetime.fromisoformat(text)
+        if parsed.tzinfo is not None:
+            parsed = parsed.astimezone()
+        return parsed.strftime("%d %b %Y, %I:%M %p")
+    except Exception:
+        return value
+
 # Debug mode is disabled by default; enable locally with FLASK_DEBUG=1 in .env
 DEBUG = os.environ.get("FLASK_DEBUG", "0").strip().lower() in {"1", "true", "yes", "on"}
 

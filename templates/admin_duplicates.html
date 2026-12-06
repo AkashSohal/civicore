@@ -71,7 +71,7 @@
               </form>
             </div>
             {% else %}
-              <span class="small text-muted">Reviewed{% if s.reviewed_at %} ({{ s.reviewed_at }}){% endif %}</span>
+              <span class="small text-muted">Reviewed{% if s.reviewed_at %} ({{ s.reviewed_at|dt }}){% endif %}</span>
             {% endif %}
           </td>
         </tr>

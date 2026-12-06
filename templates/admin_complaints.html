@@ -96,7 +96,7 @@
           <td>{{ c.citizen_name }}</td>
           <td>{{ c.category }}</td>
           <td class="small text-muted">{{ c.location_name }}</td>
-          <td class="small">{{ c.created_at }}</td>
+          <td class="small">{{ c.created_at|dt }}</td>
           <td>
             {% if c.first_image_url or c.first_image %}
               <img src="{{ c.first_image_url or url_for('uploaded_file', filename=c.first_image) }}" alt="Photo" class="table-thumb">
