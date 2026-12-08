@@ -3290,6 +3290,23 @@ a:hover { color: var(--sky); }
     border-radius: 16px;
 }
 
+.login-security-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+
+.login-security-note i {
+    color: var(--green);
+    font-size: 0.9rem;
+    flex-shrink: 0;
+}
+
 /* ---------- Reveal / motion ---------- */
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
