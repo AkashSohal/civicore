@@ -100,8 +100,16 @@ def format_datetime(value):
 # Debug mode is disabled by default; enable locally with FLASK_DEBUG=1 in .env
 DEBUG = os.environ.get("FLASK_DEBUG", "0").strip().lower() in {"1", "true", "yes", "on"}
 
-# Initialize Supabase-backed storage/database on startup
-init_db()
+# Initialize Supabase-backed storage/database on startup.
+# Keep this non-fatal so a transient Supabase/network issue does not take the
+# whole application down at import time (important on serverless platforms).
+try:
+    init_db()
+except Exception:
+    app.logger.exception(
+        "Database initialization failed at startup. Continuing to load the app; "
+        "verify SUPABASE_URL, SUPABASE_KEY, and that supabase_schema.sql has been applied."
+    )
 
 
 def admin_required(view_func):
