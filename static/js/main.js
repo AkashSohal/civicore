@@ -313,7 +313,32 @@ function initReportFormValidation() {
     const form = document.getElementById('reportForm');
     if (!form) return;
 
+    const mobileInput = document.getElementById('mobile_number');
+    const mobileError = document.getElementById('mobileError');
+    if (mobileInput) {
+        mobileInput.addEventListener('input', function () {
+            mobileInput.classList.remove('is-invalid');
+            mobileInput.setCustomValidity('');
+            if (mobileError) mobileError.textContent = '';
+        });
+    }
+
     form.addEventListener('submit', function (e) {
+        if (mobileInput) {
+            const mobile = mobileInput.value.trim();
+            if (mobile !== '' && !/^[0-9]{10}$/.test(mobile)) {
+                mobileInput.setCustomValidity('Please enter a valid 10-digit mobile number.');
+                mobileInput.classList.add('is-invalid');
+                if (mobileError) {
+                    mobileError.textContent = 'Please enter a valid 10-digit mobile number, or leave it blank.';
+                }
+            } else {
+                mobileInput.setCustomValidity('');
+                mobileInput.classList.remove('is-invalid');
+                if (mobileError) mobileError.textContent = '';
+            }
+        }
+
         // Let the browser do basic HTML5 validation first
         if (!form.checkValidity()) {
             e.preventDefault();
@@ -327,19 +352,6 @@ function initReportFormValidation() {
                 firstInvalid.focus({ preventScroll: true });
             }
             return;
-        }
-
-        // Extra check: mobile number format (if provided)
-        const mobileInput = document.getElementById('mobile_number');
-        if (mobileInput && mobileInput.value.trim() !== '') {
-            const mobile = mobileInput.value.trim();
-            if (!/^[0-9]{10}$/.test(mobile)) {
-                e.preventDefault();
-                mobileInput.classList.add('is-invalid');
-                alert('Please enter a valid 10-digit mobile number, or leave it blank.');
-                mobileInput.focus();
-                return;
-            }
         }
 
         // Disable submit button to prevent double submissions

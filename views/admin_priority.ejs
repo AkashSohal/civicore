@@ -1,0 +1,97 @@
+<%- include('partials/admin_header', { pageTitle: 'Priority Management - CIVICFIX AI', active_admin_page: 'priority' }) %>
+
+<div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
+  <div>
+    <h2 class="admin-page-title">Priority Management</h2>
+    <p class="admin-page-sub">Main civic issues sorted by priority score. Update severity, safety impact, status, and admin notes.</p>
+  </div>
+</div>
+
+<div class="admin-card">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Issue</th>
+          <th>Category / Location</th>
+          <th>Reports</th>
+          <th>Priority Calculation</th>
+          <th>Manage</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (issues && issues.length > 0) { %>
+          <% issues.forEach(function(issue) { %>
+          <tr>
+            <td style="min-width:220px;">
+              <div class="fw-semibold"><a href="/admin/issue/<%= issue.issue_id %>"><%= issue.issue_id %></a></div>
+              <div class="small text-muted"><%= issue.title %></div>
+              <div class="mt-2">
+                <% const pCls = issue.priority_label === 'Critical' ? 'priority-critical' : issue.priority_label === 'High' ? 'priority-high' : issue.priority_label === 'Medium' ? 'priority-medium' : 'priority-normal'; %>
+                <% const barCls = issue.priority_label === 'Critical' ? 'bg-danger' : issue.priority_label === 'High' ? 'bg-warning' : issue.priority_label === 'Medium' ? 'bg-info' : 'bg-success'; %>
+                <span class="priority-pill <%= pCls %>"><%= issue.priority_label %></span>
+                <span class="fw-bold ms-1"><%= issue.priority_score %></span>
+              </div>
+              <div class="progress mt-2" style="height:8px;"><div class="progress-bar <%= barCls %>" style="width:<%= issue.priority_score %>%"></div></div>
+            </td>
+            <td>
+              <div class="fw-semibold"><%= issue.category %></div>
+              <div class="small text-muted"><%= issue.location_name %></div>
+            </td>
+            <td><span class="badge bg-primary-subtle text-primary border"><%= issue.linked_reports %></span></td>
+            <td class="small" style="min-width:260px;">
+              <div>Severity: <strong><%= issue.breakdown.severity_score %></strong> (<%= issue.severity %>) &times; 0.40</div>
+              <div>Reports: <strong><%= issue.breakdown.report_score %></strong> (<%= issue.linked_reports %> report(s)) &times; 0.30</div>
+              <div>Duration: <strong><%= issue.breakdown.duration_score %></strong> (unresolved age) &times; 0.20</div>
+              <div>Safety: <strong><%= issue.breakdown.safety_score %></strong> (<%= issue.safety_impact %>) &times; 0.10</div>
+              <div class="mt-1 text-muted">= <strong><%= issue.breakdown.priority_score %></strong> (<%= issue.breakdown.priority_label %>)</div>
+            </td>
+            <td style="min-width:300px;">
+              <form action="/admin/issue/<%= issue.issue_id %>/update" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small mb-1">Severity</label>
+                    <select name="severity" class="form-select form-select-sm">
+                      <% ['Low','Medium','High','Critical'].forEach(function(opt) { %>
+                      <option value="<%= opt %>" <%= issue.severity === opt ? 'selected' : '' %>><%= opt %></option>
+                      <% }); %>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">Safety Impact</label>
+                    <select name="safety_impact" class="form-select form-select-sm">
+                      <% ['Low','Medium','High','Critical'].forEach(function(opt) { %>
+                      <option value="<%= opt %>" <%= issue.safety_impact === opt ? 'selected' : '' %>><%= opt %></option>
+                      <% }); %>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">Status</label>
+                    <select name="status" class="form-select form-select-sm">
+                      <% ['Pending','In Progress','Resolved'].forEach(function(opt) { %>
+                      <option value="<%= opt %>" <%= issue.status === opt ? 'selected' : '' %>><%= opt %></option>
+                      <% }); %>
+                    </select>
+                  </div>
+                  <div class="col-6 d-flex align-items-end">
+                    <button type="submit" class="btn btn-sm btn-primary-civic w-100">Save</button>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small mb-1">Admin Note</label>
+                    <input type="text" name="admin_notes" class="form-control form-control-sm" value="<%= issue.admin_notes || '' %>" placeholder="Add note (optional)">
+                  </div>
+                </div>
+              </form>
+            </td>
+          </tr>
+          <% }); %>
+        <% } else { %>
+          <tr><td colspan="5" class="text-center text-muted py-4">No issues to manage yet.</td></tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/admin_footer') %>

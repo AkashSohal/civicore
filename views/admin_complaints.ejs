@@ -1,0 +1,136 @@
+<%- include('partials/admin_header', { pageTitle: 'All Complaints - CIVICFIX AI', active_admin_page: 'complaints' }) %>
+
+<div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
+  <div>
+    <h2 class="admin-page-title">All Complaints</h2>
+    <p class="admin-page-sub">Search, filter, and manage citizen complaints.</p>
+  </div>
+</div>
+
+<div class="filter-card">
+  <form method="GET" class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Search</label>
+      <input type="text" name="q" class="form-control" placeholder="Complaint ID, name, category, location..." value="<%= filters.q %>">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category" class="form-select">
+        <option value="">All</option>
+        <% options.categories.forEach(function(c) { %>
+        <option value="<%= c %>" <%= filters.category === c ? 'selected' : '' %>><%= c %></option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Priority</label>
+      <select name="priority" class="form-select">
+        <option value="">All</option>
+        <% ['Critical','High','Medium','Low','Normal'].forEach(function(p) { %>
+        <option value="<%= p %>" <%= filters.priority === p ? 'selected' : '' %>><%= p %></option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select">
+        <option value="">All</option>
+        <% ['Pending','In Progress','Resolved'].forEach(function(s) { %>
+        <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Location</label>
+      <input type="text" name="location" class="form-control" placeholder="Area/locality" value="<%= filters.location %>">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Sort by</label>
+      <select name="sort_by" class="form-select">
+        <option value="created_at" <%= sort_by === 'created_at' ? 'selected' : '' %>>Submission Date</option>
+        <option value="complaint_id" <%= sort_by === 'complaint_id' ? 'selected' : '' %>>Complaint ID</option>
+        <option value="citizen_name" <%= sort_by === 'citizen_name' ? 'selected' : '' %>>Citizen Name</option>
+        <option value="category" <%= sort_by === 'category' ? 'selected' : '' %>>Category</option>
+        <option value="location_name" <%= sort_by === 'location_name' ? 'selected' : '' %>>Location</option>
+        <option value="priority" <%= sort_by === 'priority' ? 'selected' : '' %>>Priority</option>
+        <option value="status" <%= sort_by === 'status' ? 'selected' : '' %>>Status</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Order</label>
+      <select name="sort_dir" class="form-select">
+        <option value="desc" <%= sort_dir === 'desc' ? 'selected' : '' %>>Descending</option>
+        <option value="asc" <%= sort_dir === 'asc' ? 'selected' : '' %>>Ascending</option>
+      </select>
+    </div>
+    <div class="col-md-8 d-flex align-items-end gap-2">
+      <button type="submit" class="btn btn-primary-civic"><i class="fa-solid fa-filter me-2"></i>Apply Filters</button>
+      <a href="/admin/complaints" class="btn btn-outline-secondary">Reset</a>
+      <span class="small text-muted ms-auto"><%= complaints.length %> complaint(s) found</span>
+    </div>
+  </form>
+</div>
+
+<div class="admin-card">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Complaint ID</th>
+          <th>Citizen Name</th>
+          <th>Category</th>
+          <th>Location</th>
+          <th>Submission Date</th>
+          <th>Photo</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (complaints && complaints.length > 0) { %>
+          <% complaints.forEach(function(c) { %>
+          <tr>
+            <td class="fw-semibold"><%= c.complaint_id %></td>
+            <td><%= c.citizen_name %></td>
+            <td><%= c.category %></td>
+            <td class="small text-muted"><%= c.location_name %></td>
+            <td class="small"><%= dt(c.created_at) %></td>
+            <td>
+              <% if (c.first_image_url || c.first_image) { %>
+                <img src="<%= c.first_image_url || ('/uploads/' + c.first_image) %>" alt="Photo" class="table-thumb">
+              <% } else { %>
+                <span class="small text-muted">No photo</span>
+              <% } %>
+            </td>
+            <td>
+              <% const p = c.issue_priority_label || c.priority; %>
+              <% const pCls = p === 'Critical' ? 'priority-critical' : p === 'High' ? 'priority-high' : p === 'Medium' ? 'priority-medium' : p === 'Low' ? 'priority-low' : 'priority-normal'; %>
+              <span class="priority-pill <%= pCls %>"><%= p %></span>
+            </td>
+            <td>
+              <% if (c.status === 'Resolved') { %>
+                <span class="status-badge status-resolved">Resolved</span>
+              <% } else if (c.status === 'In Progress') { %>
+                <span class="status-badge status-progress">In Progress</span>
+              <% } else { %>
+                <span class="status-badge status-pending">Pending</span>
+              <% } %>
+            </td>
+            <td>
+              <a href="/admin/complaints/<%= c.complaint_id %>" class="btn btn-sm btn-outline-primary">View</a>
+            </td>
+          </tr>
+          <% }); %>
+        <% } else { %>
+          <tr><td colspan="9" class="text-center py-5">
+            <div class="fw-semibold mb-1">No complaints found</div>
+            <div class="text-muted small">Try clearing filters, or submit a new complaint from the public Report page.</div>
+          </td></tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/admin_footer') %>

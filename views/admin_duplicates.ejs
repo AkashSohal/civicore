@@ -1,0 +1,91 @@
+<%- include('partials/admin_header', { pageTitle: 'Duplicate Detection - CIVICFIX AI', active_admin_page: 'duplicates' }) %>
+
+<div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
+  <div>
+    <h2 class="admin-page-title">Duplicate Detection</h2>
+    <p class="admin-page-sub">Review AI-suggested duplicate complaints. Confirm to group them under the same main issue, or reject to keep them separate.</p>
+  </div>
+  <span class="badge bg-light text-dark border p-2">Thresholds: Strong &ge; <%= Math.round(thresholds.strong_duplicate_threshold) %>% | Possible &ge; <%= Math.round(thresholds.possible_duplicate_threshold) %>%</span>
+</div>
+
+<div class="admin-card">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Main Issue ID</th>
+          <th>Related Complaint IDs</th>
+          <th>Category</th>
+          <th>Location</th>
+          <th>Matching %</th>
+          <th>Reports</th>
+          <th>Classification</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (suggestions && suggestions.length > 0) { %>
+          <% suggestions.forEach(function(s) { %>
+          <tr>
+            <td>
+              <div class="fw-semibold"><a href="/admin/issue/<%= s.target_issue_id %>"><%= s.target_issue_id %></a></div>
+              <div class="small text-muted"><%= s.target_title %></div>
+            </td>
+            <td>
+              <div class="fw-semibold"><%= s.source_complaint_id %></div>
+              <div class="small text-muted">Source issue: <%= s.source_issue_id %></div>
+              <% if (s.related_complaint_ids) { %>
+                <div class="small text-muted">Target issue reports: <%= s.related_complaint_ids %></div>
+              <% } %>
+            </td>
+            <td><%= s.source_category %></td>
+            <td class="small text-muted">
+              <div><%= s.source_location %></div>
+              <div class="text-muted">Target: <%= s.target_location %></div>
+            </td>
+            <td style="min-width:170px;">
+              <div class="fw-bold"><%= s.combined_score %>%</div>
+              <div class="small text-muted">Cat <%= Math.round(s.category_score) %>% &bull; Loc <%= Number(s.location_score).toFixed(1) %>% &bull; Desc <%= Number(s.description_score).toFixed(1) %>%</div>
+              <% if (s.distance_meters !== null && s.distance_meters !== undefined) { %><div class="small text-muted">Distance: <%= s.distance_meters %> m</div><% } %>
+            </td>
+            <td><span class="badge bg-primary-subtle text-primary border"><%= s.target_report_count %></span></td>
+            <td>
+              <% if (s.classification === 'Strong Potential Duplicate') { %>
+                <span class="badge bg-danger"><%= s.classification %></span>
+              <% } else if (s.classification === 'Possible Duplicate') { %>
+                <span class="badge bg-warning text-dark"><%= s.classification %></span>
+              <% } else { %>
+                <span class="badge bg-secondary"><%= s.classification %></span>
+              <% } %>
+              <div class="small text-muted mt-1">Status: <%= s.status %></div>
+            </td>
+            <td style="min-width:170px;">
+              <% if (s.status === 'Pending') { %>
+              <div class="d-flex gap-2 flex-wrap">
+                <form action="/admin/suggestion/<%= s.id %>/confirm" method="POST">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="btn btn-sm btn-success">Confirm Duplicate</button>
+                </form>
+                <form action="/admin/suggestion/<%= s.id %>/reject" method="POST">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">Reject Match</button>
+                </form>
+              </div>
+              <% } else { %>
+                <span class="small text-muted">Reviewed<% if (s.reviewed_at) { %> (<%= dt(s.reviewed_at) %>)<% } %></span>
+              <% } %>
+            </td>
+          </tr>
+          <% }); %>
+        <% } else { %>
+          <tr><td colspan="8" class="text-center py-5">
+            <div class="fw-semibold mb-1">No duplicate suggestions found yet</div>
+            <div class="text-muted small">When similar complaints are submitted, the AI engine will list potential matches here for admin review.</div>
+          </td></tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/admin_footer') %>

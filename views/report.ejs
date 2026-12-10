@@ -1,0 +1,230 @@
+<%- include('partials/public_header', { pageTitle: 'Report an Issue - CIVICFIX AI' }) %>
+
+<!-- Page Header -->
+<section class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <p class="page-eyebrow"><i class="fa-solid fa-bullhorn me-2"></i>Citizen Portal</p>
+                <h1 class="page-title">Report a Civic Issue</h1>
+                <p class="page-subtitle">Spot a problem in your area? Fill out the form below and help us make your city better. It only takes a minute.</p>
+            </div>
+            <div class="col-lg-4 d-none d-lg-block text-lg-end">
+                <div class="page-header-icon">
+                    <i class="fa-solid fa-file-pen"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section form-section">
+    <div class="container">
+        <div class="row g-4">
+            <!-- Main Form -->
+            <div class="col-lg-8">
+                <div class="form-card">
+                    <div class="form-card-header">
+                        <h3><i class="fa-solid fa-clipboard-list me-2 text-sky"></i>Complaint Details</h3>
+                        <p>Fields marked with <span class="text-danger">*</span> are required.</p>
+                    </div>
+
+                    <!-- Server-side validation errors -->
+                    <% if (errors && errors.length > 0) { %>
+                    <div class="alert alert-danger" role="alert">
+                        <h6 class="alert-heading mb-2"><i class="fa-solid fa-circle-exclamation me-2"></i>Please fix the following:</h6>
+                        <ul class="mb-0 ps-3">
+                            <% errors.forEach(function(error) { %>
+                            <li><%= error %></li>
+                            <% }); %>
+                        </ul>
+                    </div>
+                    <% } %>
+
+                    <form action="/report" method="POST" enctype="multipart/form-data" id="reportForm" novalidate>
+                        <!-- Citizen Details -->
+                        <div class="form-section-block">
+                            <h5 class="form-block-title"><span class="block-number">1</span> Your Details</h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="citizen_name" class="form-label">Citizen Name <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="citizen_name" name="citizen_name"
+                                           placeholder="Enter your full name" required
+                                           value="<%= (form_data && form_data.citizen_name) || '' %>">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="mobile_number" class="form-label">Mobile Number <span class="text-muted">(optional)</span></label>
+                                    <input type="tel" class="form-control" id="mobile_number" name="mobile_number"
+                                           placeholder="e.g. 9876543210" pattern="[0-9]{10}" maxlength="10"
+                                           value="<%= (form_data && form_data.mobile_number) || '' %>">
+                                    <div class="invalid-feedback" id="mobileError">Please enter a valid 10-digit mobile number, or leave it blank.</div>
+                                    <div class="form-text">10-digit mobile number (for updates, if needed).</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Issue Details -->
+                        <div class="form-section-block">
+                            <h5 class="form-block-title"><span class="block-number">2</span> Issue Details</h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="category" class="form-label">Issue Category <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="category" name="category" required>
+                                        <% const selCat = (form_data && form_data.category) || ''; %>
+                                        <option value="" disabled <%= !selCat ? 'selected' : '' %>>-- Select a category --</option>
+                                        <option value="Pothole" <%= selCat === 'Pothole' ? 'selected' : '' %>>Pothole / Damaged Road</option>
+                                        <option value="Garbage" <%= selCat === 'Garbage' ? 'selected' : '' %>>Garbage Accumulation</option>
+                                        <option value="Streetlight" <%= selCat === 'Streetlight' ? 'selected' : '' %>>Broken Streetlight</option>
+                                        <option value="Drainage" <%= selCat === 'Drainage' ? 'selected' : '' %>>Drainage / Overflow</option>
+                                        <option value="Water Leakage" <%= selCat === 'Water Leakage' ? 'selected' : '' %>>Water Leakage</option>
+                                        <option value="Public Infrastructure" <%= selCat === 'Public Infrastructure' ? 'selected' : '' %>>Damaged Public Infrastructure</option>
+                                        <option value="Other" <%= selCat === 'Other' ? 'selected' : '' %>>Other</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label for="description" class="form-label">Issue Description <span class="text-danger">*</span></label>
+                                    <textarea class="form-control" id="description" name="description" rows="4" required
+                                              placeholder="Describe the problem clearly (e.g., large pothole near the bus stop causing traffic)..."><%= (form_data && form_data.description) || '' %></textarea>
+                                    <div class="form-text">Tip: Mention landmarks and how long the issue has existed.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Location Details -->
+                        <div class="form-section-block">
+                            <h5 class="form-block-title"><span class="block-number">3</span> Location</h5>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label for="location_name" class="form-label">Location / Area Name <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="location_name" name="location_name"
+                                           placeholder="e.g. MG Road, near City Park, Ward 12" required
+                                           value="<%= (form_data && form_data.location_name) || '' %>">
+                                </div>
+                                <div class="col-12">
+                                    <div class="location-capture-box">
+                                        <div class="location-capture-info">
+                                            <i class="fa-solid fa-location-crosshairs"></i>
+                                            <div>
+                                                <strong>Use your current location</strong>
+                                                <p class="mb-0">Allow location access to automatically capture latitude and longitude.</p>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="btn btn-outline-primary btn-sm" id="getLocationBtn">
+                                            <i class="fa-solid fa-crosshairs me-1"></i> Get Current Location
+                                        </button>
+                                    </div>
+                                    <div id="locationStatus" class="location-status" aria-live="polite"></div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="latitude" class="form-label">Latitude</label>
+                                    <input type="text" class="form-control" id="latitude" name="latitude"
+                                           placeholder="e.g. 28.6139"
+                                           value="<%= (form_data && form_data.latitude) || '' %>">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="longitude" class="form-label">Longitude</label>
+                                    <input type="text" class="form-control" id="longitude" name="longitude"
+                                           placeholder="e.g. 77.2090"
+                                           value="<%= (form_data && form_data.longitude) || '' %>">
+                                </div>
+                                <div class="col-12">
+                                    <p class="form-text mb-0"><i class="fa-solid fa-circle-info me-1"></i> If location permission is denied, you can enter coordinates manually or submit with just the area name.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Photo Upload -->
+                        <div class="form-section-block">
+                            <h5 class="form-block-title"><span class="block-number">4</span> Upload Photos</h5>
+                            <p class="text-muted mb-3">Add photos of the issue (up to 5 images). Clear photos help authorities understand the problem faster.</p>
+
+                            <div class="upload-area" id="uploadArea">
+                                <div class="upload-area-icon">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                </div>
+                                <h6>Upload issue photos</h6>
+                                <p>JPG, JPEG, PNG or WEBP &bull; Max 5 MB each &bull; Up to 5 photos</p>
+                                <div class="upload-actions">
+                                    <label class="btn btn-primary-civic btn-sm mb-0" for="photoInput">
+                                        <i class="fa-solid fa-image me-1"></i> Choose from Device
+                                    </label>
+                                    <label class="btn btn-outline-secondary btn-sm mb-0" for="cameraInput">
+                                        <i class="fa-solid fa-camera me-1"></i> Capture Photo
+                                    </label>
+                                </div>
+                                <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp,image/jpg" multiple class="d-none">
+                                <input type="file" id="cameraInput" accept="image/jpeg,image/png,image/webp,image/jpg" capture="environment" class="d-none">
+                                <input type="file" id="photos" name="photos" accept="image/jpeg,image/png,image/webp,image/jpg" multiple class="d-none">
+                            </div>
+                            <div id="photoError" class="text-danger small mt-2"></div>
+
+                            <div id="previewContainer" class="preview-container mt-3"></div>
+                            <div class="preview-meta mt-2">
+                                <span id="photoCount">0 / 5 photos selected</span>
+                            </div>
+                        </div>
+
+                        <!-- Submit -->
+                        <div class="form-submit-area">
+                            <p class="submit-note">
+                                <i class="fa-solid fa-shield-halved me-1"></i>
+                                Your report will be saved securely and assigned a unique complaint ID.
+                            </p>
+                            <button type="submit" class="btn btn-primary-civic btn-lg" id="submitBtn">
+                                <i class="fa-solid fa-paper-plane me-2"></i>Submit Complaint
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sidebar Tips -->
+            <div class="col-lg-4">
+                <div class="side-card">
+                    <h5><i class="fa-solid fa-lightbulb me-2 text-sky"></i>Reporting Tips</h5>
+                    <ul class="tip-list">
+                        <li><i class="fa-solid fa-check"></i><span>Take a clear photo showing the full issue.</span></li>
+                        <li><i class="fa-solid fa-check"></i><span>Include a landmark in the location name.</span></li>
+                        <li><i class="fa-solid fa-check"></i><span>Use "Get Current Location" for accurate coordinates.</span></li>
+                        <li><i class="fa-solid fa-check"></i><span>Describe the severity (e.g., "blocking traffic").</span></li>
+                        <li><i class="fa-solid fa-check"></i><span>Save your Complaint ID after submission to track progress.</span></li>
+                    </ul>
+                </div>
+
+                <div class="side-card mt-4">
+                    <h5><i class="fa-solid fa-circle-question me-2 text-sky"></i>What Happens Next?</h5>
+                    <div class="next-steps">
+                        <div class="next-step">
+                            <span class="next-step-num">1</span>
+                            <p>Your complaint is saved with a unique ID.</p>
+                        </div>
+                        <div class="next-step">
+                            <span class="next-step-num">2</span>
+                            <p>The system analyses and groups similar issues.</p>
+                        </div>
+                        <div class="next-step">
+                            <span class="next-step-num">3</span>
+                            <p>Authorities prioritise and take action.</p>
+                        </div>
+                        <div class="next-step">
+                            <span class="next-step-num">4</span>
+                            <p>You can track the status anytime.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="side-card side-card-accent mt-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="side-accent-icon"><i class="fa-solid fa-phone-volume"></i></div>
+                        <div>
+                            <h6 class="mb-1">Emergency?</h6>
+                            <p class="mb-0 small text-muted">For life-threatening emergencies, please contact your local emergency services directly. CivicFix AI is for non-emergency civic reporting.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<%- include('partials/public_footer') %>

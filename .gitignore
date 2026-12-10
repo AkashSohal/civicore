@@ -3,23 +3,12 @@
 .env.*
 !.env.example
 
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-*.egg-info/
-.eggs/
-.venv/
-venv/
-ENV/
-
-# Flask / local runtime
-instance/
+# Node.js
+node_modules/
+dist/
 *.log
 
-# Local DB/uploads (legacy local mode artifacts)
-database/*.db
+# Local uploads
 uploads/*
 !uploads/.gitkeep
 !uploads/DEMO_PLACEHOLDER_SAMPLE_NOT_REAL_EVIDENCE.png

@@ -1,0 +1,64 @@
+<%- include('partials/admin_header', { pageTitle: 'Main Issues - CIVICFIX AI', active_admin_page: 'issues' }) %>
+
+<div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
+  <div>
+    <h2 class="admin-page-title">Main Issues</h2>
+    <p class="admin-page-sub">Grouped civic issues with priority scores, report counts, and current status.</p>
+  </div>
+  <form action="/admin/recalculate" method="POST">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn btn-primary-civic btn-sm"><i class="fa-solid fa-rotate me-2"></i>Recalculate Priorities</button>
+  </form>
+</div>
+
+<div class="admin-card">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Issue ID</th>
+          <th>Category</th>
+          <th>Location</th>
+          <th>Reports</th>
+          <th>Severity</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (issues && issues.length > 0) { %>
+          <% issues.forEach(function(issue) { %>
+          <tr class="<%= issue.status === 'Merged' ? 'table-light' : '' %>">
+            <td class="fw-semibold"><a href="/admin/issue/<%= issue.issue_id %>"><%= issue.issue_id %></a></td>
+            <td><%= issue.category %></td>
+            <td class="small text-muted"><%= issue.location_name %></td>
+            <td><span class="badge bg-primary-subtle text-primary border"><%= issue.linked_reports %></span></td>
+            <td><%= issue.severity %></td>
+            <td style="min-width:180px;">
+              <% const pCls = issue.priority_label === 'Critical' ? 'priority-critical' : issue.priority_label === 'High' ? 'priority-high' : issue.priority_label === 'Medium' ? 'priority-medium' : 'priority-normal'; %>
+              <% const barCls = issue.priority_label === 'Critical' ? 'bg-danger' : issue.priority_label === 'High' ? 'bg-warning' : issue.priority_label === 'Medium' ? 'bg-info' : 'bg-success'; %>
+              <div class="d-flex justify-content-between small mb-1"><span class="fw-semibold"><%= issue.priority_score %></span><span class="priority-pill <%= pCls %>"><%= issue.priority_label %></span></div>
+              <div class="progress" style="height:7px;"><div class="progress-bar <%= barCls %>" style="width:<%= issue.priority_score %>%"></div></div>
+            </td>
+            <td>
+              <% if (issue.status === 'Resolved') { %><span class="status-badge status-resolved">Resolved</span>
+              <% } else if (issue.status === 'In Progress') { %><span class="status-badge status-progress">In Progress</span>
+              <% } else if (issue.status === 'Merged') { %><span class="status-badge" style="background:#eef2f7;color:#5b6f86;">Merged</span>
+              <% } else { %><span class="status-badge status-pending">Pending</span><% } %>
+            </td>
+            <td><a href="/admin/issue/<%= issue.issue_id %>" class="btn btn-sm btn-outline-primary">Open</a></td>
+          </tr>
+          <% }); %>
+        <% } else { %>
+          <tr><td colspan="8" class="text-center py-5">
+            <div class="fw-semibold mb-1">No issues found</div>
+            <div class="text-muted small">Main issues are created automatically when citizens submit complaints. You can also load the labelled hackathon demo data from the dashboard.</div>
+          </td></tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/admin_footer') %>

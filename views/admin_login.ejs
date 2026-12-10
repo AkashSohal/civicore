@@ -1,0 +1,70 @@
+<%- include('partials/public_header', { pageTitle: 'Admin Login - CIVICFIX AI' }) %>
+
+<section class="section admin-placeholder-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-7 col-lg-5">
+                <div class="form-card">
+                    <div class="text-center mb-4">
+                        <div class="admin-placeholder-icon"><i class="fa-solid fa-user-shield"></i></div>
+                        <p class="section-eyebrow mb-2">Administrator Access</p>
+                        <% if (typeof setupRequired !== 'undefined' && setupRequired) { %>
+                        <h2 class="mb-2">Initial Admin Setup</h2>
+                        <p class="text-muted mb-0">Create your administrator username and password to secure the admin panel.</p>
+                        <% } else { %>
+                        <h2 class="mb-2">Admin Login</h2>
+                        <p class="text-muted mb-0">Sign in to manage complaints, duplicates, priorities, and analytics.</p>
+                        <% } %>
+                    </div>
+
+                    <% if (error) { %>
+                    <div class="alert alert-danger py-2"><%= error %></div>
+                    <% } %>
+
+                    <% if (typeof setupRequired !== 'undefined' && setupRequired) { %>
+                    <form method="POST" action="/admin/setup">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <div class="mb-3">
+                            <label class="form-label">Admin Username</label>
+                            <input type="text" name="username" class="form-control" value="admin" minlength="3" maxlength="40" pattern="[A-Za-z0-9_.-]+" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Password</label>
+                            <input type="password" name="password" class="form-control" placeholder="Choose a strong password (min 8 characters)" minlength="8" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Confirm Password</label>
+                            <input type="password" name="confirm_password" class="form-control" placeholder="Re-enter password" minlength="8" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary-civic w-100 mt-1">
+                            <i class="fa-solid fa-user-plus me-2"></i>Create Admin Account
+                        </button>
+                    </form>
+                    <% } else { %>
+                    <form method="POST" action="/admin<%= nextUrl ? '?next=' + encodeURIComponent(nextUrl) : '' %>">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <div class="mb-3">
+                            <label class="form-label">Username</label>
+                            <input type="text" name="username" class="form-control" placeholder="Enter admin username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Password</label>
+                            <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary-civic w-100 mt-1">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i>Login
+                        </button>
+                    </form>
+                    <% } %>
+
+                    <p class="login-security-note mt-4 mb-0">
+                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                        <span>Your connection is secure. Admin accounts are protected with encrypted authentication.</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<%- include('partials/public_footer') %>

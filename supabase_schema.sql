@@ -1,6 +1,6 @@
 -- CIVICFIX AI - Supabase PostgreSQL Schema
 -- Run this in Supabase SQL Editor (Project > SQL Editor > New query)
--- This schema supports the Flask backend (service-role key) and protects data with RLS.
+-- Supports the Node.js Express backend using the Supabase service-role key (server-side only) with RLS enabled.
 
 create extension if not exists pgcrypto;
 
@@ -17,7 +17,6 @@ create table if not exists public.users (
     created_at timestamptz not null default now()
 );
 
--- Additive columns required by the CivicFix AI data model (safe for existing deployments).
 alter table public.users add column if not exists name text;
 alter table public.users add column if not exists email text;
 
@@ -65,7 +64,7 @@ create table if not exists public.complaints (
     longitude double precision,
     status text not null default 'Pending' check (status in ('Pending', 'In Progress', 'Resolved')),
     priority text not null default 'Normal',
-    image_paths jsonb not null default '[]'::jsonb, -- Supabase Storage object paths (up to 5)
+    image_paths jsonb not null default '[]'::jsonb,
     created_at timestamptz not null default now(),
     status_updated_at timestamptz,
     latest_update_note text,
@@ -77,20 +76,12 @@ create table if not exists public.complaints (
     updated_at timestamptz not null default now()
 );
 
--- Additive columns for existing deployments
-alter table public.complaints add column if not exists main_issue_id text;
-alter table public.complaints add column if not exists severity text;
-alter table public.complaints add column if not exists safety_impact text;
-alter table public.complaints add column if not exists priority_score numeric(6,2);
-alter table public.complaints add column if not exists updated_at timestamptz not null default now();
-
 create index if not exists idx_complaints_issue_id on public.complaints(issue_id);
 create index if not exists idx_complaints_main_issue_id on public.complaints(main_issue_id);
 create index if not exists idx_complaints_created_at on public.complaints(created_at desc);
 create index if not exists idx_complaints_category on public.complaints(category);
 create index if not exists idx_complaints_status on public.complaints(status);
 
--- Add FK from main_issues.representative_complaint_id (complaints now exists)
 do $$
 begin
     if not exists (
@@ -106,7 +97,6 @@ end $$;
 
 -- =========================
 -- ISSUE-COMPLAINT LINK TABLE
--- (preserves relationship between complaints and main issues; supports duplicate grouping)
 -- =========================
 create table if not exists public.issue_complaint_links (
     id bigint generated always as identity primary key,
@@ -144,7 +134,7 @@ create index if not exists idx_duplicate_matches_target on public.duplicate_matc
 create index if not exists idx_duplicate_matches_source_complaint on public.duplicate_matches(source_complaint_id);
 
 -- =========================
--- ISSUE UPDATES (status/admin update log)
+-- ISSUE UPDATES
 -- =========================
 create table if not exists public.issue_updates (
     id bigint generated always as identity primary key,
@@ -183,10 +173,6 @@ for each row execute function public.set_updated_at();
 -- =========================
 -- ROW LEVEL SECURITY (RLS)
 -- =========================
--- The Flask backend uses the Supabase service-role key (server-side only).
--- Service role bypasses RLS. We enable RLS and DO NOT create permissive anon policies,
--- so direct client access using anon/public keys is denied by default.
-
 alter table public.users enable row level security;
 alter table public.complaints enable row level security;
 alter table public.main_issues enable row level security;
@@ -194,7 +180,6 @@ alter table public.issue_complaint_links enable row level security;
 alter table public.duplicate_matches enable row level security;
 alter table public.issue_updates enable row level security;
 
--- Explicit deny-all policies for clarity (RLS enabled with no permissive policies already denies).
 drop policy if exists "deny_all_users" on public.users;
 create policy "deny_all_users" on public.users for all using (false) with check (false);
 
@@ -214,40 +199,24 @@ drop policy if exists "deny_all_issue_updates" on public.issue_updates;
 create policy "deny_all_issue_updates" on public.issue_updates for all using (false) with check (false);
 
 -- =========================
--- STORAGE BUCKET (run in SQL editor; also can be created via UI)
+-- STORAGE BUCKET
 -- =========================
--- Create private bucket for complaint images.
 insert into storage.buckets (id, name, public)
 values ('civicfix-images', 'civicfix-images', false)
 on conflict (id) do nothing;
 
--- Storage RLS: deny anon/public access; backend uses service-role key.
--- (Storage RLS is enabled by default in Supabase projects.)
 drop policy if exists "deny_public_read_civicfix_images" on storage.objects;
 create policy "deny_public_read_civicfix_images"
-on storage.objects for select
-to anon
-using (false);
+on storage.objects for select to anon using (false);
 
 drop policy if exists "deny_public_insert_civicfix_images" on storage.objects;
 create policy "deny_public_insert_civicfix_images"
-on storage.objects for insert
-to anon
-with check (false);
+on storage.objects for insert to anon with check (false);
 
 drop policy if exists "deny_public_update_civicfix_images" on storage.objects;
 create policy "deny_public_update_civicfix_images"
-on storage.objects for update
-to anon
-using (false);
+on storage.objects for update to anon using (false);
 
 drop policy if exists "deny_public_delete_civicfix_images" on storage.objects;
 create policy "deny_public_delete_civicfix_images"
-on storage.objects for delete
-to anon
-using (false);
-
--- NOTES:
--- 1) Use SUPABASE service-role key ONLY in Flask backend (.env), never in frontend.
--- 2) The app stores image storage paths in complaints.image_paths and generates signed URLs server-side.
--- 3) If you prefer public images for demo simplicity, set bucket public=true and adjust read policy intentionally.
+on storage.objects for delete to anon using (false);

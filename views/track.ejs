@@ -1,0 +1,258 @@
+<%- include('partials/public_header', { pageTitle: 'Track Complaint - CIVICFIX AI' }) %>
+
+<!-- Page Header -->
+<section class="page-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <p class="page-eyebrow"><i class="fa-solid fa-magnifying-glass-location me-2"></i>Complaint Tracking</p>
+                <h1 class="page-title">Track Your Complaint</h1>
+                <p class="page-subtitle">Enter your unique complaint ID to see the current status and details of your report.</p>
+            </div>
+            <div class="col-lg-4 d-none d-lg-block text-lg-end">
+                <div class="page-header-icon">
+                    <i class="fa-solid fa-location-crosshairs"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section track-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <!-- Search Card -->
+                <div class="form-card track-search-card">
+                    <form action="/track" method="POST" class="track-form" id="trackForm">
+                        <label for="complaint_id" class="form-label fw-semibold">Complaint ID</label>
+                        <div class="track-input-group">
+                            <div class="track-input-wrap">
+                                <i class="fa-solid fa-hashtag track-input-icon"></i>
+                                <input type="text" class="form-control form-control-lg track-input" id="complaint_id" name="complaint_id"
+                                       placeholder="e.g. CF-2026-0001" value="<%= queried_id || '' %>" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary-civic btn-lg">
+                                <i class="fa-solid fa-magnifying-glass me-2"></i>Track
+                            </button>
+                        </div>
+                        <p class="form-text mt-2 mb-0">You received this ID on the confirmation page after submitting your complaint.</p>
+                    </form>
+                </div>
+
+                <!-- Not Found -->
+                <% if (not_found) { %>
+                <div class="track-result mt-4">
+                    <div class="alert alert-warning d-flex align-items-start gap-3" role="alert">
+                        <i class="fa-solid fa-circle-exclamation fs-4 mt-1"></i>
+                        <div>
+                            <h6 class="mb-1">Complaint not found</h6>
+                            <p class="mb-0">We couldn't find a complaint with the ID <strong><%= queried_id %></strong>. Please check the ID and try again (example format: <code>CF-2026-0001</code>).</p>
+                        </div>
+                    </div>
+                </div>
+                <% } %>
+
+                <!-- Complaint Result -->
+                <% if (complaint) { %>
+                <div class="track-result mt-4">
+                    <div class="result-card">
+                        <div class="result-header">
+                            <div>
+                                <p class="result-label">Complaint Details</p>
+                                <h3 class="result-id"><%= complaint.complaint_id %></h3>
+                            </div>
+                            <div>
+                                <% if (complaint.status === 'Resolved') { %>
+                                    <span class="status-badge status-resolved"><i class="fa-solid fa-circle-check me-1"></i>Resolved</span>
+                                <% } else if (complaint.status === 'In Progress') { %>
+                                    <span class="status-badge status-progress"><i class="fa-solid fa-spinner me-1"></i>In Progress</span>
+                                <% } else { %>
+                                    <span class="status-badge status-pending"><i class="fa-solid fa-clock me-1"></i>Pending</span>
+                                <% } %>
+                            </div>
+                        </div>
+
+                        <div class="result-body">
+                            <div class="result-grid">
+                                <div class="result-item">
+                                    <span class="result-item-label">Citizen Name</span>
+                                    <span class="result-item-value"><%= complaint.citizen_name %></span>
+                                </div>
+                                <div class="result-item">
+                                    <span class="result-item-label">Category</span>
+                                    <span class="result-item-value">
+                                        <span class="category-pill"><i class="fa-solid fa-tag me-1"></i><%= complaint.category %></span>
+                                    </span>
+                                </div>
+                                <div class="result-item">
+                                    <span class="result-item-label">Location</span>
+                                    <span class="result-item-value"><%= complaint.location_name %></span>
+                                </div>
+                                <div class="result-item">
+                                    <span class="result-item-label">Submitted On</span>
+                                    <span class="result-item-value"><%= dt(complaint.created_at) %></span>
+                                </div>
+                                <div class="result-item">
+                                    <span class="result-item-label">Priority</span>
+                                    <span class="result-item-value">
+                                        <% const p = issue ? issue.priority_label : complaint.priority; %>
+                                        <% if (p === 'Critical') { %>
+                                            <span class="priority-pill priority-critical">Critical</span>
+                                        <% } else if (p === 'High') { %>
+                                            <span class="priority-pill priority-high">High</span>
+                                        <% } else if (p === 'Medium') { %>
+                                            <span class="priority-pill priority-medium">Medium</span>
+                                        <% } else if (p === 'Low') { %>
+                                            <span class="priority-pill priority-low">Low</span>
+                                        <% } else { %>
+                                            <span class="priority-pill priority-normal"><%= p %></span>
+                                        <% } %>
+                                    </span>
+                                </div>
+                                <div class="result-item">
+                                    <span class="result-item-label">Coordinates</span>
+                                    <span class="result-item-value">
+                                        <% if (complaint.latitude && complaint.longitude) { %>
+                                            <%= complaint.latitude %>, <%= complaint.longitude %>
+                                        <% } else { %>
+                                            <span class="text-muted">Not provided</span>
+                                        <% } %>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="result-description">
+                                <span class="result-item-label">Description</span>
+                                <p class="result-description-text"><%= complaint.description %></p>
+                            </div>
+
+                            <% if (issue) { %>
+                            <div class="status-timeline" style="padding-top: 0; border-top: none; margin-bottom: 24px;">
+                                <h6 class="mb-3"><i class="fa-solid fa-brain me-2 text-sky"></i>AI Priority &amp; Issue Grouping</h6>
+                                <div class="p-3 rounded border bg-light">
+                                    <div class="row g-3">
+                                        <div class="col-sm-6">
+                                            <div class="small text-muted">Main Issue ID</div>
+                                            <div class="fw-semibold"><%= issue.issue_id %></div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="small text-muted">Total Reports Linked</div>
+                                            <div class="fw-semibold"><%= issue.report_count_actual %> report(s)</div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="d-flex justify-content-between small mb-1">
+                                                <span class="text-muted">Priority Score</span>
+                                                <span class="fw-semibold"><%= issue.priority_score %>/100 (<%= issue.priority_label %>)</span>
+                                            </div>
+                                            <div class="progress" style="height: 10px;">
+                                                <% const barCls = issue.priority_label === 'Critical' ? 'bg-danger' : issue.priority_label === 'High' ? 'bg-warning' : issue.priority_label === 'Medium' ? 'bg-info' : 'bg-success'; %>
+                                                <div class="progress-bar <%= barCls %>" style="width: <%= issue.priority_score %>%"></div>
+                                            </div>
+                                            <div class="small text-muted mt-2">Priority is based on severity, number of reports, unresolved duration, and safety impact.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <% } %>
+
+                            <!-- Status timeline -->
+                            <div class="status-timeline">
+                                <h6 class="mb-3">Progress</h6>
+                                <div class="timeline-track">
+                                    <div class="timeline-step completed">
+                                        <div class="timeline-dot"><i class="fa-solid fa-check"></i></div>
+                                        <span>Submitted</span>
+                                    </div>
+                                    <% const inProgOrRes = complaint.status === 'In Progress' || complaint.status === 'Resolved'; %>
+                                    <div class="timeline-step <%= inProgOrRes ? 'completed' : (complaint.status === 'Pending' ? 'active' : '') %>">
+                                        <div class="timeline-dot">
+                                            <% if (inProgOrRes) { %><i class="fa-solid fa-check"></i><% } else { %><i class="fa-solid fa-clock"></i><% } %>
+                                        </div>
+                                        <span>Under Review</span>
+                                    </div>
+                                    <div class="timeline-step <%= complaint.status === 'Resolved' ? 'completed' : (complaint.status === 'In Progress' ? 'active' : '') %>">
+                                        <div class="timeline-dot">
+                                            <% if (complaint.status === 'Resolved') { %><i class="fa-solid fa-check"></i><% } else { %><i class="fa-solid fa-gear"></i><% } %>
+                                        </div>
+                                        <span>In Progress</span>
+                                    </div>
+                                    <div class="timeline-step <%= complaint.status === 'Resolved' ? 'completed' : '' %>">
+                                        <div class="timeline-dot">
+                                            <% if (complaint.status === 'Resolved') { %><i class="fa-solid fa-check"></i><% } else { %><i class="fa-solid fa-flag-checkered"></i><% } %>
+                                        </div>
+                                        <span>Resolved</span>
+                                    </div>
+                                </div>
+
+                                <div class="status-note mt-4">
+                                    <div class="small fw-semibold mb-1"><i class="fa-solid fa-clock-rotate-left me-1 text-sky"></i>Latest Administrative Update</div>
+                                    <div class="small text-muted mb-1">
+                                        Status: <strong><%= complaint.status %></strong>
+                                        <% if (complaint.status_updated_at) { %> &bull; Updated on <%= dt(complaint.status_updated_at) %><% } %>
+                                    </div>
+                                    <div class="small mb-0"><%= complaint.latest_update_note || 'Your complaint has been received and is awaiting review.' %></div>
+                                </div>
+                            </div>
+
+                            <% if (issue && issue_complaints && issue_complaints.length > 1) { %>
+                            <div class="result-photos" style="padding-top: 0; border-top: none;">
+                                <h6><i class="fa-solid fa-link me-2 text-sky"></i>Related Complaints in Same Main Issue (<%= issue_complaints.length %>)</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm align-middle">
+                                        <thead><tr><th>Complaint ID</th><th>Relation</th><th>Submitted</th></tr></thead>
+                                        <tbody>
+                                            <% issue_complaints.forEach(function(c) { %>
+                                            <tr class="<%= c.complaint_id === complaint.complaint_id ? 'table-primary' : '' %>">
+                                                <td class="fw-semibold"><%= c.complaint_id %><% if (c.complaint_id === complaint.complaint_id) { %> <span class="small text-muted">(this report)</span><% } %></td>
+                                                <td><span class="badge bg-light text-dark border"><%= c.relation_type %></span></td>
+                                                <td class="small text-muted"><%= dt(c.created_at) %></td>
+                                            </tr>
+                                            <% }); %>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p class="small text-muted mb-0">All original citizen submissions are preserved. Similar complaints may be grouped under one main issue after admin review.</p>
+                            </div>
+                            <% } %>
+
+                            <!-- Photos -->
+                            <% if (images && images.length > 0) { %>
+                            <div class="result-photos">
+                                <h6><i class="fa-solid fa-images me-2 text-sky"></i>Uploaded Photos (<%= images.length %>)</h6>
+                                <div class="success-photo-grid">
+                                    <% images.forEach(function(img, idx) { %>
+                                    <a href="<%= img.url || ('/uploads/' + img.path) %>" target="_blank" class="success-photo-item">
+                                        <img src="<%= img.url || ('/uploads/' + img.path) %>" alt="Complaint photo <%= idx + 1 %>">
+                                    </a>
+                                    <% }); %>
+                                </div>
+                            </div>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</section>
+
+<% const trackScript = `
+<script>
+    (function () {
+        const params = new URLSearchParams(window.location.search);
+        const idFromQuery = params.get('id');
+        const input = document.getElementById('complaint_id');
+        if (idFromQuery && input && !input.value) {
+            input.value = idFromQuery.trim();
+            const hasResult = document.querySelector('.result-card');
+            const hasError = document.querySelector('.alert-warning');
+            if (!hasResult && !hasError) {
+                document.getElementById('trackForm').submit();
+            }
+        }
+    })();
+</script>
+`; %>
+<%- include('partials/public_footer', { extraScripts: trackScript }) %>

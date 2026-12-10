@@ -1,0 +1,72 @@
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4 col-md-6">
+                    <div class="footer-brand">
+                        <span class="brand-icon"><i class="fa-solid fa-city"></i></span>
+                        <span class="brand-text">CIVICFIX <span class="brand-ai">AI</span></span>
+                    </div>
+                    <p class="footer-about">
+                        A smart civic issue reporting platform that helps citizens report problems,
+                        groups similar complaints, and prioritises issues so cities can respond faster.
+                    </p>
+                    <div class="footer-social">
+                        <a href="#" aria-label="Twitter"><i class="fa-brands fa-x-twitter"></i></a>
+                        <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+                        <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                        <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <h5 class="footer-title">Quick Links</h5>
+                    <ul class="footer-links">
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/report">Report an Issue</a></li>
+                        <li><a href="/track">Track Complaint</a></li>
+                        <li><a href="/about">About Us</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <h5 class="footer-title">Issue Categories</h5>
+                    <ul class="footer-links">
+                        <li><span><i class="fa-solid fa-road me-2 text-sky"></i>Potholes &amp; Roads</span></li>
+                        <li><span><i class="fa-solid fa-trash me-2 text-sky"></i>Garbage</span></li>
+                        <li><span><i class="fa-solid fa-lightbulb me-2 text-sky"></i>Streetlights</span></li>
+                        <li><span><i class="fa-solid fa-water me-2 text-sky"></i>Drainage &amp; Water</span></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <h5 class="footer-title">Contact</h5>
+                    <ul class="footer-contact">
+                        <li><i class="fa-solid fa-location-dot"></i><span>CivicFix AI Project, India</span></li>
+                        <li><i class="fa-solid fa-envelope"></i><span>support@civicfix.ai</span></li>
+                        <li><i class="fa-solid fa-phone"></i><span>+91 1800-CIVICFIX</span></li>
+                    </ul>
+                    <p class="footer-note"><i class="fa-solid fa-circle-info me-1"></i> For emergencies, contact your local authorities directly.</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 CIVICFIX AI. Built for a smarter, cleaner city.<span class="footer-demo-note">AI-assisted prototype</span></p>
+                <p class="footer-bottom-links">
+                    <a href="/about">About</a>
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Custom JS -->
+    <script src="/static/js/main.js"></script>
+    <% if (typeof extraScripts !== 'undefined' && extraScripts) { %>
+      <%- extraScripts %>
+    <% } %>
+</body>
+</html>
